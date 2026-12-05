@@ -2,10 +2,10 @@
 # https://render.com/deploy?repo=https://github.com/DRAGONNKN/scamshield
 services:
   - type: web
-    name: scamshield
+    name: scamshield-app
     runtime: docker
     plan: free
-    region: singapore          # closest Render region to India
+    region: oregon             # Gemini API rejects requests from Render Singapore ("location not supported")
     dockerfilePath: ./Dockerfile
     healthCheckPath: /api/health
     autoDeploy: true

@@ -132,3 +132,63 @@ def test_rate_limit(client, monkeypatch):
 def test_no_api_docs_exposed(client):
     assert client.get("/docs").status_code == 404
     assert client.get("/openapi.json").status_code == 404
+
+
+def test_repeated_text_is_answered_from_cache(client, monkeypatch):
+    fake = use_fake_ai(monkeypatch)
+    for _ in range(3):
+        assert client.post("/api/analyze", data={"text": "Your KYC is blocked"}).status_code == 200
+    assert len(fake.calls) == 1  # one paid AI call, two instant cache hits
+
+
+def test_uploads_are_never_cached(client, monkeypatch):
+    fake = use_fake_ai(monkeypatch)
+    for _ in range(2):
+        client.post("/api/analyze", files={"file": ("chat.png", PNG, "image/png")})
+    assert len(fake.calls) == 2
+
+
+def test_daily_ai_budget_caps_cost(client, monkeypatch):
+    fake = use_fake_ai(monkeypatch)
+    monkeypatch.setattr(main, "budget", main.DailyBudget(limit=2))
+    codes = [client.post("/api/analyze", data={"text": f"message {i}"}).status_code for i in range(3)]
+    assert codes == [200, 200, 503]
+    assert len(fake.calls) == 2
+
+
+MP4 = b"\x00\x00\x00\x18ftypmp42" + b"\x00" * 64
+PDF = b"%PDF-1.7\n1 0 obj << >> endobj\n%%EOF"
+
+
+def test_video_upload_accepted(client, monkeypatch):
+    fake = use_fake_ai(monkeypatch)
+    r = client.post("/api/analyze", files={"file": ("call.mp4", MP4, "video/mp4")})
+    assert r.status_code == 200
+    assert fake.calls[0]["media_type"] == "video/mp4"
+
+
+def test_pdf_upload_accepted(client, monkeypatch):
+    fake = use_fake_ai(monkeypatch)
+    r = client.post("/api/analyze", files={"file": ("notice.pdf", PDF, "application/pdf")})
+    assert r.status_code == 200
+    assert fake.calls[0]["media_type"] == "application/pdf"
+
+
+def test_fake_video_and_pdf_rejected(client):
+    assert (
+        client.post(
+            "/api/analyze", files={"file": ("x.mp4", b"MZ\x90\x00 not video", "video/mp4")}
+        ).status_code
+        == 415
+    )
+    assert (
+        client.post(
+            "/api/analyze", files={"file": ("x.pdf", b"<html>not pdf</html>", "application/pdf")}
+        ).status_code
+        == 415
+    )
+
+
+def test_oversized_video_rejected(client):
+    big = MP4 + b"\x00" * (12 * 1024 * 1024)
+    assert client.post("/api/analyze", files={"file": ("big.mp4", big, "video/mp4")}).status_code == 413

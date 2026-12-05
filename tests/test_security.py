@@ -104,3 +104,28 @@ def test_chunked_upload_under_limit_passes():
 
 def test_invalid_mode_rejected(client):
     assert client.post("/api/analyze", data={"text": "hi", "mode": "admin"}).status_code == 422
+
+
+def test_daily_budget_resets_each_day():
+    from app.security import DailyBudget
+
+    budget = DailyBudget(limit=1)
+    assert budget.take("2026-12-05") is True
+    assert budget.take("2026-12-05") is False
+    assert budget.take("2026-12-06") is True
+    assert budget.used == 1
+
+
+def test_result_cache_expires_and_is_bounded(monkeypatch):
+    from app import security
+    from app.security import ResultCache
+
+    cache = ResultCache(max_items=2, ttl_s=10)
+    clock = [100.0]
+    monkeypatch.setattr(security.time, "monotonic", lambda: clock[0])
+    for k in ("a", "b", "c"):
+        cache.put(k, k.upper())
+    assert len(cache) == 2 and cache.get("a") is None and cache.get("c") == "C"
+    clock[0] += 11
+    assert cache.get("c") is None
+    assert ResultCache.key("x", "y") != ResultCache.key("xy", "")

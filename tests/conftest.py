@@ -11,5 +11,7 @@ def client(monkeypatch):
     monkeypatch.setenv("GEMINI_API_KEY", "test-key")
     get_settings.cache_clear()
     monkeypatch.setattr(main, "limiter", main.RateLimiter(limit=100))
+    monkeypatch.setattr(main, "budget", main.DailyBudget(limit=1000))
+    monkeypatch.setattr(main, "cache", main.ResultCache())
     yield TestClient(main.app)
     get_settings.cache_clear()

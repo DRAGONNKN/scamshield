@@ -101,17 +101,28 @@
                 <button type="button" class="tool-btn" id="dictate-btn" aria-pressed="false">
                   <svg class="icon" aria-hidden="true"><use href="#i-mic"/></svg> <span id="dictate-label">Speak instead</span>
                 </button>
-                <div id="attach-group" class="attach">
-                  <input type="file" id="attachment" name="file" class="visually-hidden"
-                    accept="image/png,image/jpeg,image/webp,audio/*" aria-describedby="attach-hint">
-                  <label for="attachment" class="tool-btn">
-                    <svg class="icon" aria-hidden="true"><use href="#i-clip"/></svg> Add screenshot or recording
-                  </label>
-                </div>
               </div>
             </div>
-            <p id="message-hint" class="hint">Up to 5,000 characters. <span id="attach-hint">Image up to 5 MB, or audio up to about 5 minutes.</span></p>
-            <p id="attach-name" class="attach-name" aria-live="polite"></p>
+            <p id="message-hint" class="hint">Up to 5,000 characters.</p>
+
+            <div id="attach-group" class="dropzone">
+              <input type="file" id="attachment" name="file" class="visually-hidden"
+                accept="image/png,image/jpeg,image/webp,audio/*,video/mp4,video/webm,video/quicktime,video/3gpp,application/pdf,.pdf"
+                aria-describedby="attach-hint">
+              <label for="attachment" class="dropzone-label">
+                <svg class="icon dropzone-icon" aria-hidden="true"><use href="#i-clip"/></svg>
+                <span class="dropzone-title">Upload a file to check</span>
+                <span class="dropzone-types">Photo or screenshot · Video · Voice recording · PDF</span>
+                <span class="dropzone-cta">Choose file <span class="muted">or drag it here</span></span>
+              </label>
+              <p id="attach-hint" class="hint dropzone-hint">Images up to 5 MB, audio up to 10 MB, PDF up to 10 MB, video up to 12 MB (about 1 to 2 minutes).
+                Files are checked by AI Deep Check and never stored.</p>
+              <div class="attach-row">
+                <p id="attach-name" class="attach-name" aria-live="polite"></p>
+                <button type="button" class="btn btn-ghost btn-small" id="attach-clear" hidden>Remove file</button>
+              </div>
+            </div>
+            <p id="attach-offline-note" class="hint" hidden>To check a photo, video, recording or PDF, switch to <strong>AI Deep Check</strong>. Offline Shield checks text only.</p>
 
             <button type="submit" class="btn-scan" id="check-btn">
               <svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>

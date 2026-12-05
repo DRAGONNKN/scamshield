@@ -1,7 +1,8 @@
-"""Security helpers: response headers and a small in-memory rate limiter."""
+"""Security helpers: headers, body limits, rate limiting, AI cost guard and verdict cache."""
 
 from __future__ import annotations
 
+import hashlib
 import time
 from collections import OrderedDict, deque
 from threading import Lock
@@ -93,6 +94,75 @@ class RateLimiter:
 
     def tracked_clients(self) -> int:
         return len(self._hits)
+
+
+class DailyBudget:
+    """Cost guard: a hard cap on paid AI calls per UTC day (per instance).
+
+    When the cap is reached the API answers 503 and the browser falls back to
+    the free offline rules, so an abuser cannot run up an unbounded bill.
+    """
+
+    def __init__(self, limit: int) -> None:
+        self.limit = limit
+        self._day = ""
+        self._used = 0
+        self._lock = Lock()
+
+    def take(self, today: str | None = None) -> bool:
+        today = today or time.strftime("%Y-%m-%d", time.gmtime())
+        with self._lock:
+            if today != self._day:
+                self._day, self._used = today, 0
+            if self._used >= self.limit:
+                return False
+            self._used += 1
+            return True
+
+    @property
+    def used(self) -> int:
+        return self._used
+
+
+class ResultCache:
+    """Small in-memory LRU cache of AI verdicts for identical text-only checks.
+
+    Scam SMS are forwarded to many people at once, so the same text is checked
+    again and again. Keys are SHA-256 hashes (the text itself is not used as a
+    key); entries expire after `ttl_s` and the cache never exceeds `max_items`.
+    """
+
+    def __init__(self, max_items: int = 512, ttl_s: float = 3600.0) -> None:
+        self.max_items = max_items
+        self.ttl_s = ttl_s
+        self._items: OrderedDict[str, tuple[float, object]] = OrderedDict()
+        self._lock = Lock()
+
+    @staticmethod
+    def key(*parts: str) -> str:
+        return hashlib.sha256("".join(parts).encode("utf-8")).hexdigest()
+
+    def get(self, key: str):
+        with self._lock:
+            item = self._items.get(key)
+            if item is None:
+                return None
+            stored_at, value = item
+            if time.monotonic() - stored_at > self.ttl_s:
+                del self._items[key]
+                return None
+            self._items.move_to_end(key)
+            return value
+
+    def put(self, key: str, value: object) -> None:
+        with self._lock:
+            self._items[key] = (time.monotonic(), value)
+            self._items.move_to_end(key)
+            while len(self._items) > self.max_items:
+                self._items.popitem(last=False)
+
+    def __len__(self) -> int:
+        return len(self._items)
 
 
 def client_ip(request: Request, trusted_proxy_hops: int = 1) -> str:

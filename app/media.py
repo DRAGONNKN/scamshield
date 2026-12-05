@@ -29,6 +29,16 @@ def looks_like_audio(data: bytes) -> bool:
     return len(data) > 1 and data[0] == 0xFF and (data[1] & 0xE0) == 0xE0
 
 
+def looks_like_video(data: bytes) -> bool:
+    """Check real video container signatures: MP4 / MOV / 3GP (ISO 'ftyp' box) or WebM / MKV (EBML)."""
+    return data[4:8] == b"ftyp" or data[:4] == b"\x1aE\xdf\xa3"
+
+
+def looks_like_pdf(data: bytes) -> bool:
+    """A PDF must start with the '%PDF-' header (allowing a little leading junk, as readers do)."""
+    return b"%PDF-" in data[:1024]
+
+
 def _png_size(data: bytes) -> tuple[int, int]:
     if not data.startswith(b"\x89PNG\r\n\x1a\n") or data[12:16] != b"IHDR":
         raise MediaError("not a PNG")

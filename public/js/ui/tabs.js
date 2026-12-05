@@ -16,6 +16,7 @@ export function initTabs() {
     $("#panel-live").hidden = !live;
     $("#panel-check").setAttribute("aria-labelledby", tab.id);
     $("#attach-group").hidden = state.mode === "offline";
+    $("#attach-offline-note").hidden = state.mode !== "offline";
     $("#check-label").textContent = state.mode === "offline" ? "Check now (offline)" : "Check now";
     $("#result").hidden = true;
   };

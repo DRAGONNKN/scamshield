@@ -26,14 +26,26 @@ from . import gemini
 from .config import (
     ALLOWED_AUDIO_TYPES,
     ALLOWED_IMAGE_TYPES,
+    ALLOWED_PDF_TYPES,
+    ALLOWED_VIDEO_TYPES,
     MAX_AUDIO_BYTES,
     MAX_IMAGE_BYTES,
+    MAX_PDF_BYTES,
     MAX_TEXT_CHARS,
+    MAX_UPLOAD_BYTES,
+    MAX_VIDEO_BYTES,
     get_settings,
 )
-from .media import MediaError, check_image, looks_like_audio
+from .media import MediaError, check_image, looks_like_audio, looks_like_pdf, looks_like_video
 from .schemas import AnalyzeResponse, HealthResponse
-from .security import BodySizeLimitMiddleware, RateLimiter, SecurityHeadersMiddleware, client_ip
+from .security import (
+    BodySizeLimitMiddleware,
+    DailyBudget,
+    RateLimiter,
+    ResultCache,
+    SecurityHeadersMiddleware,
+    client_ip,
+)
 
 logger = logging.getLogger("scamshield")
 PUBLIC_DIR = Path(__file__).resolve().parent.parent / "public"
@@ -47,7 +59,7 @@ _MIME_ALIASES = {
 }
 
 # Largest legal request: biggest upload + text + multipart overhead.
-MAX_REQUEST_BYTES = MAX_AUDIO_BYTES + MAX_TEXT_CHARS * 4 + 64 * 1024
+MAX_REQUEST_BYTES = MAX_UPLOAD_BYTES + MAX_TEXT_CHARS * 4 + 64 * 1024
 
 
 @asynccontextmanager
@@ -65,6 +77,8 @@ app.add_middleware(SecurityHeadersMiddleware)
 app.add_middleware(GZipMiddleware, minimum_size=1024)
 app.add_middleware(BodySizeLimitMiddleware, max_bytes=MAX_REQUEST_BYTES)
 limiter = RateLimiter(limit=get_settings().rate_limit_per_minute)
+budget = DailyBudget(limit=get_settings().daily_ai_limit)
+cache = ResultCache()
 
 
 def _clean_mime(content_type: str | None) -> str:
@@ -86,8 +100,14 @@ async def _read_upload(upload: UploadFile) -> tuple[bytes, str]:
         limit = MAX_IMAGE_BYTES
     elif mime in ALLOWED_AUDIO_TYPES or _clean_mime(mime) in ALLOWED_AUDIO_TYPES:
         limit = MAX_AUDIO_BYTES
+    elif mime in ALLOWED_VIDEO_TYPES:
+        limit = MAX_VIDEO_BYTES
+    elif mime in ALLOWED_PDF_TYPES:
+        limit = MAX_PDF_BYTES
     else:
-        raise HTTPException(415, "Please upload a screenshot (PNG, JPG, WEBP) or an audio recording.")
+        raise HTTPException(
+            415, "Please upload a photo or screenshot (PNG, JPG, WEBP), a video, an audio recording or a PDF."
+        )
 
     data = await upload.read(limit + 1)
     if len(data) > limit:
@@ -103,6 +123,10 @@ async def _read_upload(upload: UploadFile) -> tuple[bytes, str]:
             ) from exc
     if mime.startswith("audio/") and not looks_like_audio(data):
         raise HTTPException(415, "That file does not look like a real audio recording.")
+    if mime.startswith("video/") and not looks_like_video(data):
+        raise HTTPException(415, "That file does not look like a real video.")
+    if mime in ALLOWED_PDF_TYPES and not looks_like_pdf(data):
+        raise HTTPException(415, "That file does not look like a real PDF.")
     return data, mime
 
 
@@ -127,6 +151,14 @@ async def analyze(
         raise HTTPException(400, "Please type a message or attach a screenshot or recording.")
 
     settings = get_settings()
+    # Text-only checks are cached: forwarded scam SMS repeat a lot, and a hit
+    # costs no AI call and answers instantly.
+    cache_key = cache.key(settings.gemini_model, mode, clean_text) if media is None else None
+    if cache_key and (cached := cache.get(cache_key)) is not None:
+        return AnalyzeResponse(analysis=cached)
+    if not budget.take():
+        logger.warning("Daily AI limit reached")
+        raise HTTPException(503, "AI check is unavailable right now. Offline protection is still active.")
     try:
         result = await gemini.analyze(
             settings,
@@ -143,6 +175,8 @@ async def analyze(
             503, "AI check is unavailable right now. Offline protection is still active."
         ) from exc
 
+    if cache_key:
+        cache.put(cache_key, result)
     return AnalyzeResponse(analysis=result)
 
 

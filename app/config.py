@@ -16,6 +16,16 @@ from functools import lru_cache
 MAX_TEXT_CHARS = 5_000
 MAX_IMAGE_BYTES = 5 * 1024 * 1024  # 5 MB
 MAX_AUDIO_BYTES = 10 * 1024 * 1024  # 10 MB
+# Gemini accepts inline files up to ~20 MB per request after base64 (+33%),
+# so 12 MB is the largest upload that always fits.
+MAX_VIDEO_BYTES = 12 * 1024 * 1024  # 12 MB, about 1-2 minutes of phone video
+MAX_PDF_BYTES = 10 * 1024 * 1024  # 10 MB
+MAX_UPLOAD_BYTES = max(MAX_IMAGE_BYTES, MAX_AUDIO_BYTES, MAX_VIDEO_BYTES, MAX_PDF_BYTES)
+
+ALLOWED_VIDEO_TYPES = frozenset(
+    {"video/mp4", "video/webm", "video/quicktime", "video/3gpp", "video/x-matroska"}
+)
+ALLOWED_PDF_TYPES = frozenset({"application/pdf"})
 
 DEFAULT_MODEL = "gemini-3.5-flash"
 MAX_IMAGE_PIXELS = 40_000_000  # ~40 MP; rejects decompression-bomb style images
@@ -48,6 +58,7 @@ class Settings:
     request_timeout_s: float
     rate_limit_per_minute: int
     trusted_proxy_hops: int = 1
+    daily_ai_limit: int = 1000
 
     @property
     def ai_enabled(self) -> bool:
@@ -85,4 +96,5 @@ def get_settings() -> Settings:
         request_timeout_s=_env_number("GEMINI_TIMEOUT_S", 25.0, 1.0, 120.0),
         rate_limit_per_minute=_env_number("RATE_LIMIT_PER_MINUTE", 20, 1, 1000, cast=int),
         trusted_proxy_hops=_env_number("TRUSTED_PROXY_HOPS", 1, 0, 5, cast=int),
+        daily_ai_limit=_env_number("AI_DAILY_LIMIT", 1000, 1, 1_000_000, cast=int),
     )

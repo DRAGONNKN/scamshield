@@ -84,3 +84,13 @@ def test_audio_signatures():
     assert looks_like_audio(b"\xff\xfb\x90\x00")
     assert not looks_like_audio(b"MZ\x90\x00")
     assert not looks_like_audio(b"RIFF\x00\x00\x00\x00WEBPVP8X")
+
+
+def test_video_and_pdf_signatures():
+    from app.media import looks_like_pdf, looks_like_video
+
+    assert looks_like_video(b"\x00\x00\x00\x18ftypisom")
+    assert looks_like_video(b"\x1aE\xdf\xa3....")
+    assert not looks_like_video(b"%PDF-1.4")
+    assert looks_like_pdf(b"%PDF-1.4\n...")
+    assert not looks_like_pdf(b"\x89PNG\r\n\x1a\n")

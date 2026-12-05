@@ -26,6 +26,9 @@ jobs:
         run: pip-audit -r requirements.txt
       - name: Python tests (coverage must stay >= 90%)
         run: pytest -q --cov=app --cov-report=term-missing --cov-fail-under=90
+      - run: npm ci
+      - name: JavaScript lint
+        run: npm run lint
       - name: JavaScript tests with coverage
         run: npm run test:coverage
 

@@ -1,6 +1,6 @@
 /* ScamShield service worker: caches the app shell so Offline Shield works with no internet.
    API calls are never cached (they may contain personal content). */
-const CACHE = "scamshield-v4";
+const CACHE = "scamshield-v5";
 const SHELL = [
   "/",
   "/css/styles.css",

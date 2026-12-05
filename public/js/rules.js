@@ -36,7 +36,7 @@ export const SIGNALS = [
     flag: "They tell you to keep it secret from family.",
     weight: 25,
     type: "digital_arrest",
-    patterns: [/((don'?t|do not|never) (tell|inform|share this with) (anyone|anybody|your family|family|mom|dad|police)|keep (this|it) (a )?(secret|confidential)|tell no one|confidential (case|matter|investigation))/],
+    patterns: [/((don'?t|do not|never) (tell|inform|share this with) (anyone|anybody|your family|family|mom|dad|mummy|papa|parents|police)|keep (this|it) (a )?(secret|confidential)|tell no one|confidential (case|matter|investigation))/],
   },
   {
     id: "parcel_drugs",
@@ -60,7 +60,7 @@ export const SIGNALS = [
     flag: "They say your account, KYC or card will be blocked.",
     weight: 25,
     type: "kyc_bank",
-    patterns: [/((kyc|pan|aadhaar|account|card|sim|wallet).{0,40}(update|expire|expired|block|blocked|suspend|suspended|freeze|frozen|deactivat|close|closed))/],
+    patterns: [/((kyc|pan|aadhaar|account|card|sim|wallet|mobile number|phone number).{0,40}(update|expire|expired|block|blocked|suspend|suspended|freeze|frozen|deactivat|disconnect|close|closed))/],
   },
   {
     id: "suspicious_link",
@@ -81,7 +81,12 @@ export const SIGNALS = [
     flag: "They are asking you to send or transfer money.",
     weight: 25,
     type: "other_scam",
-    patterns: [/(transfer|send|pay|deposit|move)\b.{0,40}\b(money|amount|rs|rupees|lakh|fee|charges|funds|₹)/, /(upi|gpay|google pay|phonepe|paytm|neft|rtgs|imps)\b.{0,30}\b(pay|send|transfer)/],
+    patterns: [
+      /(transfer|send|pay|deposit|move|invest)\b.{0,40}\b(money|amount|rs|rupees|lakh|fee|charges|funds|₹)/,
+      /(upi|gpay|google pay|phonepe|paytm|neft|rtgs|imps)\b.{0,30}\b(pay|send|transfer)/,
+      /(send|pay|transfer)\b.{0,20}\b(to )?(this|my|the below|below) (upi|account|number|qr)/,
+      /\b(need|want)\b.{0,15}(rs\.? ?|₹ ?)\d/,
+    ],
   },
   {
     id: "verify_money",
@@ -95,7 +100,7 @@ export const SIGNALS = [
     flag: "They create urgency: act now or something bad happens.",
     weight: 15,
     type: "other_scam",
-    patterns: [/(urgent(ly)?|immediately|right now|within \d+ ?(hours?|hrs?|minutes?|mins?)|today itself|last (chance|warning)|act now|hurry|before it'?s too late)/],
+    patterns: [/(urgent(ly)?|immediately|right now|within \d+ ?(hours?|hrs?|minutes?|mins?)|today itself|last (chance|warning)|act now|hurry|before it'?s too late|tonight|in \d+ ?(hours?|hrs?)|limited (seats|time|offer)|before the offer ends)/],
   },
   {
     id: "job_offer",
@@ -109,14 +114,14 @@ export const SIGNALS = [
     flag: "It promises guaranteed or very high returns.",
     weight: 30,
     type: "job_investment",
-    patterns: [/(guaranteed (returns?|profits?|income)|double your money|\d{2,3} ?% (returns?|profit)|crypto (investment|trading)|trading (tips|group)|stock (tips|market) group|ipo allotment|high returns)/],
+    patterns: [/(guaranteed (returns?|profits?|income)|double your money|\d{2,3} ?% (returns?|profit)|double (profits?|returns?)|crypto (investment|trading|app)|trading (tips|group)|stock (tips|market) group|ipo allotment|high returns)/],
   },
   {
     id: "relative_emergency",
     flag: "Someone claiming to be family needs money urgently.",
     weight: 30,
     type: "voice_clone_relative",
-    patterns: [/(this is my new number|lost my phone|it'?s me,? (your )?(son|daughter|beta|grandson)|met with an accident|in (the )?hospital|got arrested|i'?m in trouble)/],
+    patterns: [/(this is my new number|lost my phone|it'?s me,? (your )?(son|daughter|beta|grandson)|met with an accident|in (the )?hospital|hospital (bill|fees?)|got arrested|i'?m in trouble)/],
   },
   {
     id: "prize",
@@ -130,7 +135,14 @@ export const SIGNALS = [
     flag: "They threaten to cut your electricity or gas tonight.",
     weight: 30,
     type: "other_scam",
-    patterns: [/(electricity|power|gas) (bill|connection).{0,50}(disconnect|cut|discontinue)/],
+    patterns: [/(electricity|power|gas|light)\b.{0,50}(disconnect|cut|discontinue)/],
+  },
+  {
+    id: "fee_to_release",
+    flag: "They want a small fee to release a parcel, prize or refund.",
+    weight: 30,
+    type: "courier_parcel",
+    patterns: [/(re-?delivery|processing|clearance|release|customs|handling) (fee|charges?|tax)/],
   },
   {
     id: "instruction_injection",
@@ -158,6 +170,10 @@ export const COMBOS = [
   { all: ["kyc_block", "suspicious_link"], floor: 85, type: "kyc_bank" },
   { all: ["job_offer", "money_request"], floor: 85, type: "job_investment" },
   { all: ["prize", "money_request"], floor: 88, type: "lottery_prize" },
+  { all: ["investment", "money_request"], floor: 85, type: "job_investment" },
+  { all: ["fee_to_release", "suspicious_link"], floor: 85, type: "courier_parcel" },
+  { all: ["utility_cut", "urgency"], floor: 80, type: "other_scam" },
+  { all: ["authority", "kyc_block"], floor: 80 },
 ];
 
 /** Phrases used by genuine banks warning customers; they cancel an OTP match. */

@@ -6,10 +6,14 @@
   "scripts": {
     "test": "node --test tests/js/*.test.js",
     "test:coverage": "node --test --experimental-test-coverage tests/js/*.test.js",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "lint": "eslint ."
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
-    "@playwright/test": "^1.65.2"
+    "@eslint/js": "^9.39.5",
+    "@playwright/test": "^1.65.2",
+    "eslint": "^9.39.5",
+    "globals": "^17.15.0"
   }
 }

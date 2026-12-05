@@ -326,3 +326,24 @@ input[type="text"]:focus, input[type="tel"]:focus { border-color: var(--brand); 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+/* Upload area (AI Deep Check) */
+.dropzone { margin-top: 1rem; border: 2px dashed var(--line-strong); border-radius: var(--radius); background: var(--tint); padding: 0.25rem 1rem 0.75rem; }
+.dropzone.dragging { border-color: var(--brand); background: var(--brand-tint); }
+.dropzone:focus-within { border-color: var(--brand); border-style: solid; }
+.dropzone-label { display: grid; justify-items: center; gap: 0.2rem; padding: 1rem 0.5rem 0.5rem; text-align: center; cursor: pointer; }
+.dropzone-icon { width: 1.8rem; height: 1.8rem; color: var(--brand); }
+.dropzone-title { font-weight: 700; font-size: 1.05rem; }
+.dropzone-types { color: var(--ink-2); font-size: 0.92rem; }
+.dropzone-cta {
+  margin-top: 0.4rem; display: inline-flex; align-items: center; gap: 0.35rem; min-height: 44px; padding: 0 1rem;
+  border-radius: 6px; background: var(--surface); border: 1px solid var(--brand); color: var(--brand); font-weight: 700;
+}
+.dropzone-cta .muted { font-weight: 400; }
+.dropzone-label:hover .dropzone-cta { background: var(--brand-tint); }
+.dropzone-hint { text-align: center; margin: 0.25rem 0 0; }
+.attach-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0.5rem; }
+.attach-row .attach-name:empty { display: none; }
+.attach-name { margin-top: 0.5rem; }
+.attach-error { color: var(--danger); }
+.btn-small { min-height: 44px; padding: 0 0.8rem; font-size: 0.9rem; }

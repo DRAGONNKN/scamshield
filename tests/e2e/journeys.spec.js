@@ -106,7 +106,7 @@ test("attaching a screenshot shows its name and sends it to the AI", async ({ pa
     mimeType: "image/png",
     buffer: Buffer.from("89504e470d0a1a0a", "hex"),
   });
-  await expect(page.locator("#attach-name")).toHaveText("Attached: chat.png");
+  await expect(page.locator("#attach-name")).toContainText("Attached: chat.png");
   await page.getByRole("button", { name: /Check now/ }).click();
   await expect(page.locator("#result")).toContainText("93");
   expect(contentType).toContain("multipart/form-data");
@@ -172,3 +172,40 @@ for (const state of ["home page", "danger result", "live panel"]) {
     expect(results.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(", ")}`)).toEqual([]);
   });
 }
+
+test("a PDF (fake notice) can be uploaded and checked", async ({ page }) => {
+  let body = "";
+  await page.route("**/api/analyze", (route) => {
+    body = route.request().postDataBuffer()?.toString("latin1") ?? "";
+    return route.fulfill({ json: AI_DANGER });
+  });
+  await page.goto("/");
+  await expect(page.getByText("Upload a file to check")).toBeVisible();
+  await page.locator("#attachment").setInputFiles({
+    name: "arrest-warrant.pdf",
+    mimeType: "application/pdf",
+    buffer: Buffer.from("%PDF-1.7\n1 0 obj << >> endobj\n%%EOF"),
+  });
+  await expect(page.locator("#attach-name")).toContainText("arrest-warrant.pdf");
+  await page.getByRole("button", { name: /Check now/ }).click();
+  await expect(page.locator("#result")).toContainText("93");
+  expect(body).toContain("application/pdf");
+});
+
+test("an oversized video is refused before upload with a clear message", async ({ page }) => {
+  await page.goto("/");
+  await page.locator("#attachment").setInputFiles({
+    name: "call.mp4",
+    mimeType: "video/mp4",
+    buffer: Buffer.alloc(13 * 1024 * 1024),
+  });
+  await expect(page.locator("#attach-name")).toContainText("too large");
+  await expect(page.getByRole("button", { name: "Remove file" })).toBeHidden();
+});
+
+test("offline mode explains that files need AI Deep Check", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("tab", { name: /Offline Shield/ }).click();
+  await expect(page.locator("#attach-offline-note")).toBeVisible();
+  await expect(page.locator("#attach-group")).toBeHidden();
+});

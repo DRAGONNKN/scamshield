@@ -17,7 +17,7 @@ MAX_TEXT_CHARS = 5_000
 MAX_IMAGE_BYTES = 5 * 1024 * 1024  # 5 MB
 MAX_AUDIO_BYTES = 10 * 1024 * 1024  # 10 MB
 
-DEFAULT_MODEL = "gemini-2.5-flash"
+DEFAULT_MODEL = "gemini-3.5-flash"
 MAX_IMAGE_PIXELS = 40_000_000  # ~40 MP; rejects decompression-bomb style images
 MAX_IMAGE_SIDE = 12_000
 

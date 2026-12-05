@@ -1,0 +1,22 @@
+# Render Blueprint: one-click deploy from this repo.
+# https://render.com/deploy?repo=https://github.com/DRAGONNKN/scamshield
+services:
+  - type: web
+    name: scamshield
+    runtime: docker
+    plan: free
+    region: singapore          # closest Render region to India
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: GEMINI_API_KEY
+        sync: false            # entered privately in the Render dashboard, never in git
+      - key: GEMINI_MODEL
+        value: gemini-3.5-flash
+      - key: RATE_LIMIT_PER_MINUTE
+        value: "20"
+      - key: AI_DAILY_LIMIT
+        value: "500"           # cost guard: max paid AI calls per day
+      - key: TRUSTED_PROXY_HOPS
+        value: "1"             # Render's proxy appends the real client IP

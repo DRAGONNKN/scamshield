@@ -162,6 +162,13 @@ Call **1930** immediately, call your bank to block the card/UPI, and report at
 Guardian push notifications with accounts, Indian-language support, a share-target so users can
 "share" an SMS straight into ScamShield, and an on-device voice-clone model.
 
+## Deploy on Render (free)
+
+[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/DRAGONNKN/scamshield)
+
+`render.yaml` builds the Docker image, checks `/api/health`, and asks for `GEMINI_API_KEY` privately in the
+Render dashboard (it is never stored in git). Without a key the app still works with Offline Shield.
+
 ## Deploying safely
 
 - The in-memory rate limiter is per instance. Cap instances (`gcloud run deploy --max-instances 3`) so the

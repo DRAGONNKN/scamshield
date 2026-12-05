@@ -1,4 +1,4 @@
-# Small, non-root production image for Google Cloud Run.
+# Small, non-root production image (Render, Cloud Run or any container host).
 FROM python:3.12-slim
 
 ENV PYTHONDONTWRITEBYTECODE=1 \

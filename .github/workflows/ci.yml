@@ -1,0 +1,47 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install Python dependencies
+        run: pip install -r requirements-dev.txt
+      - name: Lint
+        run: ruff check .
+      - name: Dependency vulnerability scan
+        run: pip-audit -r requirements.txt
+      - name: Python tests (coverage must stay >= 90%)
+        run: pytest -q --cov=app --cov-report=term-missing --cov-fail-under=90
+      - name: JavaScript tests with coverage
+        run: npm run test:coverage
+
+  browser:
+    # Real-browser journeys (Playwright) + automated WCAG 2.1 AA scan (axe-core).
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: pip install -r requirements.txt
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - name: End-to-end + accessibility tests
+        run: npm run test:e2e

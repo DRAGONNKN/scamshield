@@ -1,0 +1,15 @@
+{
+  "name": "scamshield",
+  "private": true,
+  "type": "module",
+  "description": "ScamShield front-end: unit tests (node --test) and browser tests (Playwright + axe-core).",
+  "scripts": {
+    "test": "node --test tests/js/*.test.js",
+    "test:coverage": "node --test --experimental-test-coverage tests/js/*.test.js",
+    "test:e2e": "playwright test"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@playwright/test": "^1.65.2"
+  }
+}

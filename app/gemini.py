@@ -117,7 +117,17 @@ async def analyze(
             await http.aclose()
 
     if response.status_code != 200:
-        raise AIUnavailableError(f"AI service returned HTTP {response.status_code}")
+        # Google's error status/reason (e.g. API_KEY_INVALID) helps operators fix config.
+        # It never contains the user's content or the key; the message is truncated anyway.
+        reason = ""
+        try:
+            error = response.json().get("error", {})
+            details = error.get("details") or [{}]
+            message = str(error.get("message", ""))[:120]
+            reason = f" {error.get('status', '')} {details[0].get('reason', '')} {message}"
+        except (ValueError, AttributeError, IndexError):
+            pass
+        raise AIUnavailableError(f"AI service returned HTTP {response.status_code}{reason}".rstrip())
 
     try:
         payload = response.json()
